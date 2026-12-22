@@ -4,6 +4,8 @@ A two-player word game for the Wisflux full-stack assignment. Race to identify a
 
 ![Hidden Word Duel sign-up](docs/login.png)
 
+[Submission checklist and audit](docs/RELEASE.md) · [Proposed deployment plan](docs/DEPLOYMENT.md)
+
 ## Architecture
 
 ```mermaid
@@ -44,13 +46,13 @@ npm run build
 npm run server
 ```
 
-The migration creates Player, Match, Round and Guess. The build generates Prisma Client, compiles Nest and builds Next. In another terminal run `npm run start -w web` for production or `npm run web` for development. Open [localhost:3000](http://localhost:3000) in two separate browser profiles and register different names. After changing backend TypeScript, stop the API, run `npm run build -w server` and restart it.
+The migration creates Player, Match, Round and Guess. Two scoped npm overrides patch dependencies of Prisma configuration tooling. The build generates Prisma Client, compiles Nest and builds Next. In another terminal run `npm run start -w web` for production or `npm run web` for development. Open [localhost:3000](http://localhost:3000) in two separate browser profiles and register different names. After changing backend TypeScript, stop the API, run `npm run build -w server` and restart it.
 
 ## Rules and event contract
 
 The assignment describes both same-tick draws and an immediate first correct win. The agreed interpretation uses the first correct server receipt, with a draw only for two correct guesses in the same server millisecond. Client timestamps cannot break ties. First to three has no normal tied finish.
 
-Send JSON with `username` and `password` to POST `/signup` or `/login`. Supply the returned opaque token as Socket.IO `auth.token` with WebSocket transport. No polling fallback is enabled.
+Send JSON with `username` and `password` to POST `/signup` or `/login`. Supply the returned opaque token as Socket.IO `auth.token` with WebSocket transport. No polling fallback is enabled. Tokens expire 24 hours after issue, including across reconnects. A new socket replaces the previous one for the same player.
 
 | Direction | Event | Data or effect |
 | --- | --- | --- |
@@ -70,7 +72,7 @@ Each five-second tick accepts one full word per player. A missed tick opens one 
 
 ## Verification
 
-Run `npm test` after building for the deterministic engine and simulated database retry tests. The live test is opt-in. Start the API on a dedicated development database and leave the random queue empty. It creates accounts and match records.
+Run `npm test` after building for the deterministic engine and simulated database retry tests. The two live tests are opt-in. With LIVE_TEST enabled the suite runs 16 tests, including a retry after a real PostgreSQL commit. Retry warnings from the simulated faults are expected. Start the API on a dedicated development database and leave the random queue empty. The tests create accounts and match records.
 
 ```powershell
 $env:LIVE_TEST='1'
