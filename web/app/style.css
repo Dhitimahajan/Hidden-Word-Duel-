@@ -1,0 +1,143 @@
+@import "tailwindcss";
+@font-face {
+  font-family: Bungee;
+  src: url(/bungee.woff2);
+}
+@font-face {
+  font-family: Sora;
+  src: url(/sora.woff2);
+  font-weight: 100 900;
+}
+:root {
+  --ink: #14163a;
+  --gold: #ffe14d;
+  --pink: #ffbdd9;
+}
+body {
+  font:
+    16px/1.55 Sora,
+    sans-serif;
+  color: white;
+  background-color: #2431b8;
+  background-image:
+    linear-gradient(#ffffff14 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff14 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+main {
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+  padding: clamp(16px, 4vw, 60px);
+}
+section {
+  width: min(100%, 800px);
+  min-width: 0;
+  margin: auto;
+}
+h1,
+h2,
+.arcade,
+.tile {
+  font-family: Bungee, sans-serif;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+h1 {
+  font-size: clamp(1.8rem, 4vw, 3rem);
+}
+h2,
+.arcade {
+  font-size: clamp(1rem, 2.3vw, 1.6rem);
+}
+.panel {
+  border-radius: 20px;
+  background: white;
+  color: var(--ink);
+  padding: clamp(18px, 3vw, 32px);
+  box-shadow: 0 5px 0 #14163a55;
+}
+button,
+input {
+  padding: 12px 18px;
+  border: 2px solid var(--ink);
+  border-radius: 11px;
+  background: white;
+  color: var(--ink);
+  min-width: 0;
+}
+input {
+  width: 100%;
+  display: block;
+  margin-top: 6px;
+}
+button {
+  font-weight: 750;
+  cursor: pointer;
+  box-shadow: 0 4px var(--ink);
+  transition:
+    transform 0.1s,
+    box-shadow 0.1s;
+}
+button:hover:enabled {
+  transform: translateY(-2px);
+}
+button:active:enabled {
+  transform: translateY(4px);
+  box-shadow: none;
+}
+button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+:focus-visible {
+  outline: 4px solid #ff79b3;
+  outline-offset: 3px;
+}
+.primary,
+.tile.show {
+  background: var(--gold);
+}
+.tiles {
+  display: flex;
+  gap: clamp(4px, 1vw, 12px);
+  justify-content: center;
+}
+.tile {
+  background: white;
+  color: var(--ink);
+  width: min(19%, 82px);
+  aspect-ratio: 1/1.04;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 12%;
+  font-size: clamp(1.2rem, 5vw, 2.6rem);
+}
+.show {
+  animation: pop 0.23s ease-out;
+}
+@keyframes pop {
+  from {
+    transform: translateY(-5px) scale(0.85);
+  }
+}
+.gold {
+  color: var(--gold);
+}
+.pink {
+  color: var(--pink);
+}
+.error {
+  background: #fff;
+  color: #a3124f;
+  border-radius: 10px;
+  padding: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
