@@ -198,7 +198,9 @@ export class Game {
     this.save(this);
   }
   disconnect(id: string, now: number, leave = false) {
-    if (this.phase === "finished") return;
+    // Resolve due deadlines before a second disconnect can change the outcome.
+    this.advance(now);
+    if (this.phase === "finished" || this.offline.has(id)) return;
     if (this.correct) this.end(now, this.correct.playerId, "correct");
     if (Math.max(...this.scores) >= TARGET)
       return this.finish(this.history.at(-1)!.winner);

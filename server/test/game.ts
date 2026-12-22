@@ -78,3 +78,87 @@ test("pause, resume, forfeit and abandonment", () => {
   assert.equal(other.phase, "finished");
   assert.equal(other.winner, null);
 });
+test("last millisecond draw in either order, no reveal or double score", () => {
+  for (const [first, second] of [
+    ["a", "b"],
+    ["b", "a"],
+  ]) {
+    const { g, events, hit } = setup();
+    hit(first, "APPLE", 4999);
+    g.advance(4999);
+    hit(second, "APPLE", 4999);
+    g.advance(5000);
+    g.advance(5000);
+    assert.deepEqual(g.scores, [0, 0]);
+    assert.equal(g.history[0].reason, "draw");
+    assert.equal(events.filter((e) => e === "roundEnd").length, 1);
+    assert.ok(!events.includes("revealTile"));
+  }
+});
+test("a correct answer just before expiry beats a late packet even before scheduler runs", () => {
+  const { g, hit, events } = setup();
+  hit("b", "apple", 4999);
+  assert.match(hit("a", "apple", 5000), /Late/);
+  g.advance(5010);
+  assert.deepEqual(g.scores, [0, 1]);
+  assert.ok(!events.includes("revealTile"));
+});
+test("delayed scheduler stays anchored and rejects stale round IDs", () => {
+  const { g, events, hit } = setup();
+  g.advance(5100);
+  g.advance(5100);
+  assert.equal(g.deadline, 10000);
+  assert.equal(events.filter((e) => e === "revealTile").length, 1);
+  const roundId = g.roundId;
+  hit("a", "APPLE", 5200);
+  g.advance(5210);
+  g.advance(9210);
+  assert.match(
+    g.submit(
+      "a",
+      { roundId, playerId: "a", tick: 1, timestamp: 9211, guessText: "APPLE" },
+      9211,
+    ),
+    /Invalid round/,
+  );
+});
+test("pause preserves locks, tile mask and time left through two reconnects", () => {
+  const { g, hit } = setup();
+  g.advance(5000);
+  hit("a", "grape", 5500);
+  const mask = g.revealedTiles.slice();
+  g.disconnect("b", 6000);
+  g.disconnect("a", 6100);
+  assert.match(hit("b", "apple", 6300), /Late/);
+  g.reconnect("b", 7000);
+  g.reconnect("a", 8000);
+  assert.equal(g.deadline, 12000);
+  assert.match(hit("a", "APPLE", 8100), /Already/);
+  assert.deepEqual(g.revealedTiles, mask);
+  g.advance(12000);
+  assert.equal(g.tick, 3);
+});
+test("an expired grace period wins even if the other socket drops before the scheduler runs", () => {
+  const { g } = setup();
+  g.disconnect("a", 100);
+  g.disconnect("b", 10100);
+  g.advance(20200);
+  assert.equal(g.winner, "b");
+});
+test("a duplicate disconnect cannot renew an expired player's grace", () => {
+  const { g } = setup();
+  g.disconnect("a", 100);
+  g.disconnect("b", 4000);
+  g.reconnect("a", 10200);
+  g.disconnect("a", 10300);
+  g.reconnect("b", 10400);
+  assert.equal(g.winner, "b");
+});
+test("a tick due at disconnect reveals once before pausing", () => {
+  const { g } = setup();
+  g.disconnect("b", 5000);
+  assert.equal(g.tick, 2);
+  assert.equal(g.revealedTiles.filter(Boolean).length, 1);
+  g.reconnect("b", 6000);
+  assert.equal(g.deadline, 11000);
+});
