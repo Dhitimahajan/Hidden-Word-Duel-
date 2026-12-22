@@ -2,7 +2,7 @@ const { chromium } = require("../tmp/node_modules/playwright"),
   assert = require("node:assert/strict"),
   { PrismaClient } = require("@prisma/client");
 const db = new PrismaClient(),
-  suffix = Date.now().toString().slice(-6),
+  suffix = require("node:crypto").randomBytes(5).toString("hex"),
   password = require("crypto").randomBytes(10).toString("hex");
 (async () => {
   const b = await chromium.launch({ channel: "chrome" });
@@ -80,6 +80,22 @@ const db = new PrismaClient(),
       include: { player1: true, rounds: { include: { guesses: true } } },
     });
     assert.equal(m.score1, 3);
+    assert.equal(m.score2, 0);
+    assert.equal(m.winnerId, m.player1Id);
+    assert.equal(m.rounds.length, 3);
+    for (const round of m.rounds) {
+      assert.ok(round.endedAt);
+      assert.equal(round.winnerId, m.player1Id);
+      const hits = round.guesses.filter((g) => g.isCorrect);
+      assert.equal(hits.length, 1);
+      assert.equal(hits[0].guess, round.word);
+      assert.equal(hits[0].playerId, m.player1Id);
+    }
+    assert.equal(
+      m.rounds.find((r) => r.roundNumber === 1).revealedTiles.filter(Boolean)
+        .length,
+      1,
+    );
     assert.equal(m.player1.totalWins, 1);
     assert.equal(m.status, "completed");
     assert.equal(m.rounds.flatMap((r) => r.guesses).length, 4);
@@ -91,7 +107,17 @@ const db = new PrismaClient(),
     await a.getByText(/disconnected/).waitFor();
     await shot(a, "lost");
     await a.getByText("You win the match!").waitFor({ timeout: 16000 });
-    console.log("random replay + timeout win");
+    await new Promise((r) => setTimeout(r, 500));
+    const replay = await db.match.findFirstOrThrow({
+      where: { id: { not: id }, winnerId: m.player1Id },
+    });
+    assert.equal(replay.status, "completed");
+    assert.equal(replay.score1 + replay.score2, 0);
+    const winner = await db.player.findUniqueOrThrow({
+      where: { id: m.player1Id },
+    });
+    assert.equal(winner.totalWins, 2);
+    console.log("random replay + timeout win and second DB credit verified");
     await click(a, "Back to lobby");
     await a.getByText(/2 total wins/).waitFor();
   } finally {
