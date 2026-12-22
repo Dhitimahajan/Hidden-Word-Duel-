@@ -53,7 +53,9 @@ export default function Page() {
     });
     s.on("feedback", note);
     s.on("problem", warn);
-    s.on("disconnect", () => offline((t) => t || Date.now() + 10000));
+    s.on("disconnect", () => {
+      if (s.active) offline((t) => t || Date.now() + 10000);
+    });
     s.on("connect_error", (e) => {
       if (!s.active) {
         reset();

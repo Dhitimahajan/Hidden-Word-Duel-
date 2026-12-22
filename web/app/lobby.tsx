@@ -29,7 +29,7 @@ export function Auth({
     <section className="grid items-center gap-10 md:grid-cols-2 md:gap-14 max-w-[960px]">
       <div className="text-center space-y-7">
         <Tiles letters={[..."DUEL"]} />
-        <h1 className="md:text-[2.35rem]">Hidden Word Duel</h1>
+        <h1 className="md:text-[1.8rem] lg:text-[2rem]">Hidden Word Duel</h1>
         <p className="text-lg max-w-xs mx-auto">
           Guess the word before your rival does. A new letter appears every 5
           seconds.

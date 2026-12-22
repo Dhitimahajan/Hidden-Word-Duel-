@@ -32,7 +32,7 @@ export function Arena({
   const last = g.history.at(-1),
     sec = Math.ceil(left / 1000);
   const board = (
-    <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+    <header className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
       <strong className="arcade gold">You {g.scores[i]}</strong>
       <span className="text-center">
         Round {g.roundNumber}
@@ -71,7 +71,9 @@ export function Arena({
                   : "No points"}
             </p>
           ))}
-          {last?.reason === "forfeit" && <b>Match decided by forfeit</b>}
+          {g.winner && Math.max(...g.scores) < 3 && (
+            <b>Match decided by forfeit</b>
+          )}
         </div>
         <div className="flex flex-wrap justify-center gap-4">
           <button className="primary" onClick={again}>
@@ -143,7 +145,7 @@ export function Arena({
         }}
       >
         <label htmlFor="guess">Your guess (one per tick)</label>
-        <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
+        <div className="mt-2 flex flex-col sm:flex-row gap-3 sm:items-end">
           <input
             autoFocus
             required

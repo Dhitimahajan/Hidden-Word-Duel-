@@ -49,16 +49,21 @@ export class DuelGateway {
     this.timer = setInterval(() => {
       const now = Date.now();
       for (const g of this.games.values()) {
-        const before = [g.phase, g.tick, g.roundId].join();
+        const { phase, tick, roundId } = g;
         g.advance(now);
-        if (now >= sync || before !== [g.phase, g.tick, g.roundId].join())
+        if (
+          now >= sync ||
+          phase !== g.phase ||
+          tick !== g.tick ||
+          roundId !== g.roundId
+        )
           this.publish(g);
       }
       if (now >= sync) sync = now + 1000;
       if (now >= clean) {
         this.sessions.clean();
         for (const [id, r] of this.recent)
-          if (r.expires < now) this.recent.delete(id);
+          if (r.expires < now && !this.clients.has(id)) this.recent.delete(id);
         clean = now + 60000;
       }
     }, 10);

@@ -209,6 +209,8 @@ export class Game {
   }
   reconnect(id: string, now: number) {
     this.advance(now);
+    if (this.offline.size === 2 && now >= (this.offline.get(id) ?? Infinity))
+      return;
     if (this.offline.delete(id) && !this.offline.size)
       this.deadline = now + this.remaining;
     this.advance(now);
