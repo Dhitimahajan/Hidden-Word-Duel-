@@ -80,6 +80,12 @@ export class DuelGateway {
       old.emit("signedOut");
       old.disconnect();
     }
+    // Inbound middleware alone leaves idle sockets subscribed past session expiry.
+    const expiry = setTimeout(() => {
+      s.emit("signedOut");
+      s.disconnect();
+    }, this.sessions.remaining(s.handshake.auth.token));
+    s.once("disconnect", () => clearTimeout(expiry));
     // Bound event volume before Nest dispatches packets to handlers.
     let count = 0,
       start = Date.now();

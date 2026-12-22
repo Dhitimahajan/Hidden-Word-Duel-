@@ -37,6 +37,9 @@ export class Sessions {
     const session = this.tokens.get(token);
     if (session && session.expires > Date.now()) return session.player;
   }
+  remaining(token: string) {
+    return Math.max(0, (this.tokens.get(token)?.expires ?? 0) - Date.now());
+  }
   revoke(token: string) {
     this.tokens.delete(token);
   }
