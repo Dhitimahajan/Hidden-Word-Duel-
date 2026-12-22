@@ -13,8 +13,14 @@
     "db": "npm run db -w server"
   },
   "devDependencies": {
-    "typescript": "~5.9.3",
     "@types/node": "^24.0.0",
-    "prettier": "^3.5.0"
+    "prettier": "^3.5.0",
+    "typescript": "~5.9.3"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "deepmerge-ts": "8.0.0",
+      "effect": "3.22.6"
+    }
   }
 }
