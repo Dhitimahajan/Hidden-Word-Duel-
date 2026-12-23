@@ -23,7 +23,14 @@ TypeScript runs on both sides. See [the learning guide](LEARNING_GUIDE.md) for a
 
 ## Run locally
 
-Use Node.js 24 with npm and a running PostgreSQL instance (tested with 17). From the project root in PowerShell, install dependencies and create the local configuration.
+Use Node.js 24 with npm and a running PostgreSQL instance (tested with 17). To get the source in PowerShell, run
+
+```powershell
+git clone https://github.com/Dhitimahajan/Hidden-Word-Duel-.git hidden-word-duel
+Set-Location hidden-word-duel
+```
+
+From the project root, install dependencies and create the local configuration.
 
 ```powershell
 npm ci

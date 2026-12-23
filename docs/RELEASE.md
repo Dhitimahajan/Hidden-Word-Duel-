@@ -5,8 +5,9 @@
 - [x] Clean install, Prisma validation and migration status, both TypeScript checks and production builds.
 - [x] Run the 16-test suite with LIVE_TEST enabled and a separate two-session Chrome match.
 - [x] Check tracked files, history, browser bundle, WebSocket responses and npm advisories.
-- [ ] Confirm the Wisflux reviewer can read [the repository](https://github.com/Dhitimahajan/github-) before sending the link. Authenticated Git works. Anonymous access failed.
-- [ ] If hosting is requested, approve the [deployment plan](DEPLOYMENT.md) and verify staging first. Hosting is absent from the PDF requirements.
+- [x] Verify public access to [the submission repository](https://github.com/Dhitimahajan/Hidden-Word-Duel-). An anonymous clone of `main` matched the audited source at `b06e867`.
+
+Hosting is outside the assignment requirements. The [deployment plan](DEPLOYMENT.md) still needs approval and staging verification before public deployment.
 
 ## Requirement review
 
