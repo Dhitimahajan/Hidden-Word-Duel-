@@ -1,8 +1,19 @@
-# Proposed hosting configuration
+# Hidden Word Duel hosting
 
-**Awaiting approval. No deployment has been performed.** Confirm provider, region, monthly budget, domain, backup retention and permission to create resources before provisioning.
+## Approved demo configuration
 
-## Recommended topology for a two-player demo
+Use a free Render web service in Singapore and a separate free Neon PostgreSQL database. The [Render Blueprint](../render.yaml) defines only the application. It does not create a Render database or include any credentials.
+
+1. Create an empty Neon PostgreSQL 17 project in Singapore. Use its direct SSL connection string as the secret `DATABASE_URL` in Render. Keep local accounts and game records on the development machine.
+2. In Render, create a Blueprint from the public GitHub repository on `main`. Review the free plan and supply the secret when prompted. No additional domain is required. Automatic deploys are off to avoid restarting matches after every push.
+3. Render builds the Next.js static export and the NestJS server with Node 24. Nest serves the exported files, authentication and WebSocket traffic on the same HTTPS origin. The start command applies the Prisma migrations. Only the hosted build uses `DUEL_COMBINED=1`. The existing two-process local workflow is unchanged.
+4. Check `/health` for a successful database query. Verify login, private room pairing, a complete match and reconnect in two browsers on the public URL. Keep the database connection string out of client code and logs.
+
+[Free Render services](https://render.com/docs/free) can sleep after 15 idle minutes. The first request may take about a minute. A restart drops active rooms and in-memory sessions. Completed records live in Neon. Use a single instance and monitor both free quotas. For updates, finish active matches before triggering a manual deploy.
+
+## Optional always-on configuration for future use
+
+The following alternative requires separate approval and is outside the free demo.
 
 Use one always-on Linux VM with Node 24, two supervised unprivileged processes and an HTTPS reverse proxy. Place managed PostgreSQL 17 in the same region on a private network. Start with one NestJS instance because rooms, sessions and retries are local to that process. Disable automatic sleep and horizontal scaling. Limit external access to HTTPS, HTTP redirection and restricted administrator access.
 

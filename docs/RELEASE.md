@@ -7,7 +7,7 @@
 - [x] Check tracked files, history, browser bundle, WebSocket responses and npm advisories.
 - [x] Verify public access to [the submission repository](https://github.com/Dhitimahajan/Hidden-Word-Duel-). An anonymous clone of `main` matched the audited source at `b06e867`.
 
-Hosting is outside the assignment requirements. The [deployment plan](DEPLOYMENT.md) still needs approval and staging verification before public deployment.
+Hosting is outside the assignment requirements. The [deployment plan](DEPLOYMENT.md) covers the approved free Render and Neon demo. Verify the hosted URL separately before sharing it.
 
 ## Requirement review
 
