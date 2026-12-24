@@ -4,7 +4,10 @@ import { io, type Socket } from "socket.io-client";
 import type { Player, State, Lobby, Mode, Submission } from "../../shared/duel";
 import { Auth, Waiting } from "./lobby";
 import { Arena } from "./arena";
-const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+const api =
+  process.env.NEXT_PUBLIC_DUEL_COMBINED === "1"
+    ? ""
+    : process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
 export default function Page() {
   const [token, setToken] = useState(""),
     [me, user] = useState<Player>(),
@@ -28,7 +31,10 @@ export default function Page() {
   }
   useEffect(() => {
     if (!token) return;
-    const s = io(api, { transports: ["websocket"], auth: { token } });
+    const s = io(api || undefined, {
+      transports: ["websocket"],
+      auth: { token },
+    });
     socket.current = s;
     let key = "";
     s.on("profile", (p: Player) => {

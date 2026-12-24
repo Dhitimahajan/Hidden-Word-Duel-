@@ -72,7 +72,12 @@ export class Accounts {
       if (v.until <= now) this.attempts.delete(key);
     const bucket = this.attempts.get(ip) ?? { until: now + 60000, count: 0 };
     this.attempts.set(ip, bucket);
-    if (++bucket.count > 30 || this.active >= 4)
+    // Each concurrent scrypt call needs about 128 MiB. Leave headroom for Nest
+    // and Prisma on a small demo instance.
+    if (
+      ++bucket.count > 30 ||
+      this.active >= (process.env.DUEL_COMBINED === "1" ? 2 : 4)
+    )
       throw new HttpException("Please try again shortly.", 429);
     const username =
       typeof body?.username === "string"

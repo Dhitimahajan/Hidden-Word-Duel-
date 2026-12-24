@@ -1,5 +1,6 @@
 node_modules/
 .next/
+web/out/
 dist/
 tmp/
 .env*
