@@ -2,9 +2,11 @@
 
 A two-player word game for the Wisflux full-stack assignment. Race to identify a word as its letters appear in random positions. Use **Find a match** or share a four-character private room code.
 
+**[Play Hidden Word Duel](https://hidden-word-duel-sjyv.onrender.com)** · Open the link on two devices or in separate browser profiles. Create a different account for each player. The free server can take about a minute to wake up after inactivity.
+
 ![Hidden Word Duel sign-up](docs/login.png)
 
-[Submission checklist and audit](docs/RELEASE.md) · [Proposed deployment plan](docs/DEPLOYMENT.md)
+[Submission checklist and audit](docs/RELEASE.md) · [Hosting and deployment](docs/DEPLOYMENT.md)
 
 ## Architecture
 
@@ -98,4 +100,4 @@ node --env-file=server/.env tests/browser.cjs
 
 ## Scope and limitations
 
-This is a local, single-process server. Sessions, active matches and pending retries live in memory. A restart requires login and cannot resume interrupted games or replay outstanding writes. Completed records persist in PostgreSQL. Use HTTPS and WSS behind a reverse proxy before public hosting. The small English dictionary is in `server/src/dictionary.ts`. Browser tests use emulated viewport sizes and local network timing. The supplied Bungee and Sora font licenses are in `web/public/fonts-license.txt`.
+The hosted demo runs one NestJS process on Render. It serves the exported Next.js frontend, account endpoints and WebSockets over HTTPS and WSS. Sessions, active matches and pending retries live in memory. A restart requires login and cannot resume interrupted games or replay outstanding writes. Completed records persist in Neon PostgreSQL. The local setup uses a separate database. The small English dictionary is in `server/src/dictionary.ts`. Browser tests use emulated viewport sizes and local network timing. The supplied Bungee and Sora font licenses are in `web/public/fonts-license.txt`.

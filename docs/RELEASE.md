@@ -7,7 +7,11 @@
 - [x] Check tracked files, history, browser bundle, WebSocket responses and npm advisories.
 - [x] Verify public access to [the submission repository](https://github.com/Dhitimahajan/Hidden-Word-Duel-). An anonymous clone of `main` matched the audited source at `b06e867`.
 
-Hosting is outside the assignment requirements. The [deployment plan](DEPLOYMENT.md) covers the approved free Render and Neon demo. Verify the hosted URL separately before sharing it.
+## Hosted demo
+
+The [public game](https://hidden-word-duel-sjyv.onrender.com) runs application commit `cbfab6d` on [Render and Neon](DEPLOYMENT.md). Render reported the deploy live after Prisma applied `001_init`. The public health check queried PostgreSQL successfully. Chrome displayed the game and switched between sign-up and login. The home page and all seven referenced JavaScript files loaded over HTTPS.
+
+Malformed login data returned HTTP 400 and an unknown account returned 401. A same-origin WebSocket connection reached the authentication check and rejected an invalid token. An unapproved origin was rejected during the handshake. No test accounts were created on the public service. Successful login, a complete match, reconnect and saved results were tested locally only.
 
 ## Requirement review
 
@@ -32,5 +36,5 @@ Paths in this table are relative to the repository root. The stack and architect
 - Authentication uses salted scrypt, constant-time key comparison and 24-hour random session tokens. The gateway checks origin for browser connections, verifies the token, limits events and packet size, and checks socket ownership and membership. Tests include forged identity, invalid and revoked tokens, malformed input, idle expiry and cross-room guesses.
 - Active answers exist in server memory and the database. The browser test uses a separate Prisma client to obtain test answers. Opponents receive lock status only. A pattern scan found no database URL, password hash field or dictionary fragment in browser JavaScript, and no matching credentials in tracked history. Pattern checks cannot prove the absence of every possible secret.
 - Both npm audits reported zero advisories after scoped overrides for deepmerge-ts and effect under @prisma/config. Recheck those pins on any Prisma upgrade.
-- Exact millisecond races, prolonged timer delay, dual disconnects and idle session expiry use controlled clocks. A write outage was simulated. The local Chrome run used independent contexts and viewport emulation at 375, 768 and 1120 pixels. Real devices, public networks, load, an actual database outage, host restarts and deployed TLS have not been tested.
+- Exact millisecond races, prolonged timer delay, dual disconnects and idle session expiry use controlled clocks. A write outage was simulated. The local Chrome run used independent contexts and viewport emulation at 375, 768 and 1120 pixels. Physical mobile devices, load, an actual database outage and recovery of interrupted games after host restarts have not been tested.
 - The server keeps live rooms, sessions and retry queues in memory. A crash loses that state. The local run does not establish production availability.

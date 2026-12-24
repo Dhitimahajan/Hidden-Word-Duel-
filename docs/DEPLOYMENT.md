@@ -2,12 +2,12 @@
 
 ## Approved demo configuration
 
-Use a free Render web service in Singapore and a separate free Neon PostgreSQL database. The [Render Blueprint](../render.yaml) defines only the application. It does not create a Render database or include any credentials.
+The [live demo](https://hidden-word-duel-sjyv.onrender.com) uses a free Render web service in Singapore and a separate free Neon PostgreSQL 18 database in Singapore. The [Render Blueprint](../render.yaml) defines only the application. It does not create a Render database or include any credentials.
 
-1. Create an empty Neon PostgreSQL 17 project in Singapore. Use its direct SSL connection string as the secret `DATABASE_URL` in Render. Keep local accounts and game records on the development machine.
-2. In Render, create a Blueprint from the public GitHub repository on `main`. Review the free plan and supply the secret when prompted. No additional domain is required. Automatic deploys are off to avoid restarting matches after every push.
+1. Create an empty Neon PostgreSQL project in Singapore. Use its direct SSL connection string as the secret `DATABASE_URL` in Render. Keep local accounts and game records on the development machine.
+2. In Render, create a Blueprint from the public GitHub repository on `main`. Review the free plan and supply the secret when prompted. If the initial sync starts without it, add `DATABASE_URL` in the web service's Environment tab and choose **Save, rebuild, and deploy**. No additional domain is required. Automatic deploys are off to avoid restarting matches after every push.
 3. Render builds the Next.js static export and the NestJS server with Node 24. Nest serves the exported files, authentication and WebSocket traffic on the same HTTPS origin. The start command applies the Prisma migrations. Only the hosted build uses `DUEL_COMBINED=1`. The existing two-process local workflow is unchanged.
-4. Check `/health` for a successful database query. Verify login, private room pairing, a complete match and reconnect in two browsers on the public URL. Keep the database connection string out of client code and logs.
+4. Check [the health endpoint](https://hidden-word-duel-sjyv.onrender.com/health) for a successful database query. For a two-player demo, verify login, private room pairing, a complete match and reconnect in two browsers. Keep the database connection string out of client code and logs.
 
 [Free Render services](https://render.com/docs/free) can sleep after 15 idle minutes. The first request may take about a minute. A restart drops active rooms and in-memory sessions. Completed records live in Neon. Use a single instance and monitor both free quotas. For updates, finish active matches before triggering a manual deploy.
 
