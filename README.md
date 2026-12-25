@@ -1,91 +1,96 @@
 # Hidden Word Duel
 
-**[Play the live demo](https://hidden-word-duel-sjyv.onrender.com)** · [Run locally](#run-locally) · [Architecture](#architecture) · [Testing](#testing) · [Assignment review](docs/RELEASE.md)
+Hidden Word Duel is a real-time, two-player word game. Both players start with a row of blank tiles and race to solve the same word as letters appear. The first to three points wins.
 
-Hidden Word Duel is a real-time word game for two players. Each player gets one guess every five seconds. If neither solves the word, the server reveals a random letter on both boards. **The first player to win three rounds wins the match.**
+I built Hidden Word Duel during the **Wisflux Full-Stack Development Internship** to explore how two browsers can share a timed game. The server runs the clock, resolves simultaneous guesses and saves each match result.
 
-Built for the Wisflux full-stack internship assignment with Next.js, NestJS, Socket.IO, Prisma and PostgreSQL.
+## Live demo and preview
 
-![A six-letter round in Hidden Word Duel with one letter revealed, five seconds on the clock and both players tied at zero](docs/arena.png)
+**[Play Hidden Word Duel](https://hidden-word-duel-sjyv.onrender.com)** · [Run locally](#getting-started) · [See test results](#testing-and-verification)
 
-[Sign-up](docs/login.png) · [Lobby](docs/lobby.png) · [Mobile view](docs/mobile.png) · [Round result](docs/round.png) · [Match result](docs/final.png) · [Reconnection](docs/lost.png)
+To try a private match, open the demo in two browser profiles or on two devices with different accounts. Select **Create room** in one, then enter the four-character code in the other and select **Join**. The first round starts automatically.
 
-## Try a private match
+![Hidden Word Duel in play with a six-letter word, one revealed tile, a countdown and the guess form](docs/arena.png)
 
-1. Open the [live demo](https://hidden-word-duel-sjyv.onrender.com) on two devices or in two separate browser profiles. Sign in with a different account in each.
-2. **Player 1** selects **Create room** and shares the four-character code.
-3. **Player 2** enters the code under **Join with a room code** and selects **Join**. The first round starts automatically.
+[Sign-up](docs/login.png) · [Private lobby](docs/lobby.png) · [Mobile gameplay](docs/mobile.png) · [Round result](docs/round.png) · [Match result](docs/final.png) · [Disconnect countdown](docs/lost.png)
 
-For random matchmaking, both players can select **Find a match** instead.
+## Key features
 
-> The free Render service sleeps after inactivity. Allow up to a minute for the first page load. The demo uses a separate database, so local accounts do not carry over.
+- **Player accounts** use salted scrypt password hashes and 24-hour sessions. Players can see their total wins in the lobby.
+- **Matchmaking** pairs players at random through **Find a match** or by invitation through a private room code.
+- **Synchronized play** gives both players the same deadline, random letter reveals and score updates. Opponents see when a guess is locked in, but the guess stays private.
+- **Guess validation** rejects late, duplicate or malformed submissions and checks the player, round and guessing window.
+- **Reconnection** restores the board, remaining time and locked guesses after a brief interruption.
+- **Scoring and persistence.** Players see a round-by-round summary at the end of a match. PostgreSQL stores scores, rounds, guesses and each player's win count.
 
-## Game rules
+## Technology stack
 
-| Situation | Result |
+| Layer | Technologies |
 | --- | --- |
-| A five-second turn begins | Each player can lock in one full-word guess. Both players see the same countdown. |
-| Neither player solves the word | One randomly selected hidden tile opens. If that was the last tile, the round ends without a point. |
-| A player guesses correctly | The first correct guess received by the server earns one point. |
-| Both guesses are correct in the same server millisecond | The round is a draw. Neither player scores. |
-| A round ends | Both players see the answer and scores for four seconds. The next round starts unless a player has reached three points. |
-| A player disconnects | Play pauses for up to ten seconds. Returning in time restores the board, remaining time and locked guesses. |
-| A player stays offline | The remaining player wins by forfeit. If both players stay offline past their respective deadlines, the match is abandoned. |
+| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
+| Backend | Node.js 24, NestJS 11, TypeScript |
+| Real-time communication | Socket.IO 4 with WebSocket transport |
+| Database and ORM | PostgreSQL, Prisma ORM 6, Prisma Migrate |
+| Testing | Node.js test runner, strict assertions, Playwright and Google Chrome |
+| Hosting | Render web service and Neon PostgreSQL in Singapore |
 
-## Architecture
+## System architecture
 
-The NestJS server owns the clock, hidden word and scores. Each browser renders the state for its room. Players can see when their opponent locks in a guess, but the server keeps the guess private.
+The browser handles input and rendering. NestJS authenticates players over HTTP and routes gameplay through a WebSocket gateway. Each match runs its own game engine.
 
 ```mermaid
 flowchart LR
     UI[Next.js client] <-->|HTTP| Auth[NestJS accounts]
-    UI <-->|Socket.IO over WebSocket| Gateway[NestJS gateway]
-    Gateway <--> Game[Game per room]
+    UI <-->|WebSocket| GW[NestJS gateway]
+    GW <--> Game[Game engine]
     Auth --> Store[Prisma]
     Game -->|Ordered writes| Store
-    Store --> DB[(PostgreSQL)]
+    Store <--> DB[(PostgreSQL)]
 ```
 
-| Component | Implementation |
+## Game mechanics
+
+1. **Guess.** Each player can submit one full word per five-second window. The server decides whether the guess arrived in time.
+2. **Reveal.** If neither player solves the word, one randomly selected hidden tile opens. A fully revealed word ends the round without a point.
+3. **Score.** The first correct guess earns one point. If both correct guesses reach the server in the same millisecond, the round ends in a draw with no points.
+4. **Continue.** The answer stays visible for four seconds before the next round or the final result. Three points win the match.
+
+A disconnect pauses play for up to **10 seconds per player**. If one player stays offline, the other wins by forfeit. If both remain offline past their deadlines, the server abandons the match.
+
+## Database design
+
+The [Prisma schema](server/prisma/schema.prisma) defines four related models.
+
+| Model | Data and relationships |
 | --- | --- |
-| [Frontend](web/app) | Next.js 16, React 19, Tailwind CSS 4 and TypeScript render the lobby, arena and results. |
-| [Authentication](server/src/auth.ts) | NestJS hashes passwords with salted scrypt, limits login attempts and issues 24-hour session tokens. |
-| [WebSocket gateway](server/src/gateway.ts) | Socket.IO authenticates connections, pairs players and routes game events to the correct room. |
-| [Game engine](server/src/game.ts) | TypeScript handles deadlines, tile reveals, guess validation, scoring and reconnects. |
-| [Storage](server/src/store.ts) | Prisma writes players, matches, rounds and guesses to [PostgreSQL](server/prisma/schema.prisma). |
-| [Shared types](shared/duel.ts) | The client and server share TypeScript definitions for submissions, lobby updates and game state. |
+| `Player` | A unique username, password hash and win count. A player can compete in many matches and submit many guesses. |
+| `Match` | Two players, both scores, status and an optional winner. Each match contains numbered rounds. |
+| `Round` | One match, the word, revealed tile positions, an optional winner and the guesses for that round. |
+| `Guess` | One player and one round, with the submitted word, server timestamp, guessing window (`tick`) and correctness. |
 
-### How the server handles close guesses
+## Project structure
 
-The server checks the player, round, turn and deadline before accepting a guess. It reserves the player's slot before starting any database work. A unique constraint on `(roundId, playerId, tick)` enforces the same rule in PostgreSQL.
+```text
+hidden-word-duel/
+├── web/app/           Lobby and arena
+├── server/
+│   ├── src/
+│   │   ├── main.ts    Server setup
+│   │   ├── auth.ts    Sessions
+│   │   ├── gateway.ts WebSocket events
+│   │   ├── game.ts    Game rules
+│   │   └── store.ts   Database writes
+│   ├── prisma/        Schema and migrations
+│   └── test/          Server tests
+├── shared/duel.ts     Types and constants
+├── tests/browser.cjs  Two-player test
+├── docs/              Guides and previews
+└── render.yaml        Hosting configuration
+```
 
-The server uses its own receipt time to decide which guess arrived first. Two correct guesses one millisecond apart produce a winner, even if both browsers display the same countdown. Changing the client timestamp cannot change the outcome.
+## Getting started
 
-<details>
-<summary><strong>HTTP and WebSocket reference</strong></summary>
-
-Send `username` and `password` as JSON to `POST /signup` or `POST /login`. Pass the returned token as `auth.token` when connecting with Socket.IO using `transports: ["websocket"]`. A new connection replaces the player's previous socket. Reconnecting does not extend the session.
-
-`GET /health` runs a database query and returns `{"ok":true}` on success.
-
-| Direction | Event | Purpose |
-| --- | --- | --- |
-| Client → server | `lobby` | Select `random`, `create`, `join` with a code, or `leave`. |
-| Client → server | `submitGuess` | Send `playerId`, `roundId`, `tick`, `guessText` and `timestamp` in milliseconds. |
-| Client → server | `logout` | Revoke the session and disconnect. |
-| Server → player | `profile`, `lobby` | Update player details, queue status, room code and player counts. |
-| Server → room | `startRound` | Announce the round ID and word length. |
-| Server → room | `tickStart`, `tickEnd` | Mark turn boundaries. The start event includes the deadline and hidden tile positions. |
-| Server → room | `revealTile` | Reveal one letter and its position. |
-| Server → room | `state` | Synchronize visible tiles, scores, timing, player status and completed rounds. |
-| Server → player | `feedback`, `problem`, `signedOut` | Report a guess result, validation error or session removal. |
-| Server → room | `roundEnd`, `matchEnd` | Announce the round answer and result, then the final scores when the match ends. |
-
-</details>
-
-## Run locally
-
-Use **Node.js 24**, **npm**, **Git** and a running **PostgreSQL** instance. The local setup was tested with PostgreSQL 17. The commands below use PowerShell.
+Use Git, Node.js 24 with npm, and a running PostgreSQL instance. The local setup was tested with PostgreSQL 17. The commands below use PowerShell.
 
 ### 1. Install dependencies
 
@@ -93,12 +98,12 @@ Use **Node.js 24**, **npm**, **Git** and a running **PostgreSQL** instance. The 
 git clone https://github.com/Dhitimahajan/Hidden-Word-Duel-.git hidden-word-duel
 Set-Location hidden-word-duel
 npm ci
-if (-not (Test-Path server/.env)) { Copy-Item server/.env.example server/.env }
+Copy-Item server/.env.example server/.env
 ```
 
-### 2. Configure PostgreSQL
+### 2. Configure the database
 
-To create a dedicated local database, run the following in `psql` as a database administrator. The `\password` command prompts for a password.
+Create an empty local database and a role that owns it. If you use `psql`, run these commands as a database administrator. The second command prompts for the role's password.
 
 ```sql
 CREATE ROLE duel LOGIN;
@@ -106,19 +111,19 @@ CREATE ROLE duel LOGIN;
 CREATE DATABASE duel OWNER duel;
 ```
 
-Update `server/.env` with your local connection details. The [example file](server/.env.example) uses these defaults.
+Edit `server/.env` using the [provided template](server/.env.example). Replace `YOUR_PASSWORD` with your URL-encoded password. Keep this file out of Git.
 
-| Variable | Local value |
-| --- | --- |
-| `DATABASE_URL` | `postgresql://duel:YOUR_PASSWORD@localhost:5432/duel` |
-| `WEB_ORIGIN` | `http://localhost:3000` |
-| `PORT` | `3001` |
+```dotenv
+DATABASE_URL=postgresql://duel:YOUR_PASSWORD@localhost:5432/duel
+WEB_ORIGIN=http://localhost:3000
+PORT=3001
+```
 
-Replace `YOUR_PASSWORD` with the URL-encoded password. Keep database credentials in `server/.env` and out of Git. If you change the API port, set `NEXT_PUBLIC_API_URL` in `web/.env.local` before building.
+The frontend defaults to `http://localhost:3001`. If you change the API port, set `NEXT_PUBLIC_API_URL` in `web/.env.local` before building.
 
-### 3. Start both applications
+### 3. Build and run
 
-In the first terminal, run the migrations, generate Prisma Client, build both applications and start NestJS.
+From the repository root, apply the migrations, build both applications and start the API.
 
 ```powershell
 npm run db
@@ -126,49 +131,55 @@ npm run build
 npm run server
 ```
 
-In a second terminal, start Next.js from the repository root.
+In a second terminal at the repository root, start Next.js.
 
 ```powershell
 npm run start -w web
 ```
 
-Open [the game](http://localhost:3000) and check [the API health endpoint](http://localhost:3001/health). For frontend development, use `npm run web` in place of the production start command. After editing backend TypeScript, rebuild with `npm run build -w server` and restart the API.
+Open [the local game](http://localhost:3000). The [API health check](http://localhost:3001/health) returns `{"ok":true}` after a successful database query.
 
-## Testing
+## Testing and verification
 
-After building, run the local tests for game timing, simultaneous guesses, session expiry, disconnects and database retries.
+The following checks ran locally against a dedicated PostgreSQL database.
 
-```powershell
-npm test
-```
+| Check | Verified result |
+| --- | --- |
+| Server suite | All 16 tests passed with `LIVE_TEST=1`, including simultaneous guesses, late packets, timer expiry, room isolation and disconnects. |
+| Multiplayer | Two Chrome sessions completed a 3–0 private match. One rejoined after a reload. A random rematch ended in a timeout win. |
+| Database | Prisma validated the schema and applied `001_init`. The browser test confirmed three completed rounds, four guesses, the final score and the winner's updated win count. |
+| Production build | Both TypeScript checks passed. NestJS compiled and Next.js generated the production frontend. |
 
-<details>
-<summary><strong>Run all 16 server tests and the two-player browser test</strong></summary>
-
-Use a dedicated local database. These tests create accounts and match records. Keep the random matchmaking queue empty and leave the local API running.
+After building, run `npm test` for the 14 default tests. To include the two integration tests, start the local API, leave the matchmaking queue empty and run the following in a separate terminal.
 
 ```powershell
 $env:LIVE_TEST = '1'
 try { npm test } finally { Remove-Item Env:LIVE_TEST }
 ```
 
-The two additional integration tests exercise HTTP authentication, WebSocket room isolation, deadlines and PostgreSQL writes. The retry tests intentionally simulate failures and may print warnings.
-
-For the browser test, start both applications on their default ports and install Google Chrome. From the repository root, run
+The [browser test](tests/browser.cjs) uses Google Chrome and the default local ports. It reads answers directly from the test database. Both the integration and browser tests create accounts and matches, so use a dedicated local database.
 
 ```powershell
 npm install --prefix tmp playwright
 node --env-file=server/.env tests/browser.cjs
 ```
 
-[The Playwright test](tests/browser.cjs) uses two isolated Chrome sessions to join a private room, reconnect, complete a match and check saved results. It reads answers directly from the local test database and writes screenshots to `tmp/`.
-
-</details>
-
 ## Deployment
 
-The [live demo](https://hidden-word-duel-sjyv.onrender.com) runs on a single free Render web service in Singapore. NestJS serves the exported Next.js frontend, account endpoints and WebSockets on one HTTPS origin. Prisma applies migrations to Neon PostgreSQL 18 when the service starts.
+The [Render configuration](render.yaml) builds a static Next.js export and runs one NestJS service. The frontend, account endpoints and WebSocket gateway share the same public origin. Render stores the Neon PostgreSQL 18 connection in `DATABASE_URL` and runs Prisma migrations at startup.
 
-Accounts and saved results persist in PostgreSQL. Active rooms, sessions and pending writes live in memory. A server restart ends active games and requires players to sign in again.
+The free service can take about a minute to wake after inactivity. A restart clears sessions, active matches and pending writes. Accounts and committed results remain in Neon. The [public health check](https://hidden-word-duel-sjyv.onrender.com/health) verifies database connectivity.
 
-[Deployment guide](docs/DEPLOYMENT.md) · [Render configuration](render.yaml) · [Learning guide](LEARNING_GUIDE.md) · [Submission checklist and test coverage](docs/RELEASE.md) · [Font licenses](web/public/fonts-license.txt)
+## Engineering highlights
+
+- **Server authority.** The engine masks unrevealed letters before sending state to either browser. Client timestamps cannot change a round's outcome.
+- **Concurrent submissions.** The engine reserves a player's guess before database work begins. A unique constraint on `(roundId, playerId, tick)` enforces the same limit in PostgreSQL.
+- **WebSocket isolation.** The gateway verifies session and room membership before accepting a guess. Only the two players in the match receive its state updates.
+- **Transactional persistence.** One transaction closes the match and credits the winner. If the acknowledgement is lost, a retry detects the closed match and skips the credit.
+- **Fault handling.** Failed writes retry with increasing delays capped at ten seconds. Each match has its own queue, so a retry in one room does not block another.
+
+## Documentation and author
+
+[Learning guide](LEARNING_GUIDE.md) · [Deployment guide](docs/DEPLOYMENT.md) · [Assignment compliance report](docs/RELEASE.md)
+
+**Dhiti Mahajan** · [@Dhitimahajan](https://github.com/Dhitimahajan)
